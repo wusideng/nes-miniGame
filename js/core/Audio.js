@@ -4,9 +4,11 @@
  */
 function Audio() {
   var self = this;
-
   //
-
+  console.log("Audio- AudioWorklet:" + typeof AudioWorklet);
+  console.log("Audio-AudioWorkletNode: " + typeof AudioWorkletNode);
+  console.log("Audio-AudioContext: " + typeof AudioContext);
+  console.log("Audio-webkitAudioContext: " + typeof webkitAudioContext);
   var audioContext = AudioContext || webkitAudioContext;
 
   if (audioContext === undefined) throw new Error("This browser seems not to support AudioContext.");

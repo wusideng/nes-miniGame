@@ -3,6 +3,7 @@ import { Rom } from "./Rom.js";
 import { Audio } from "./Audio.js";
 import { Display } from "./Display.js";
 import { Joypad } from "./Joypad.js";
+import { WeChatAudio } from "./WeChatAudio.js";
 
 function NesJs() {}
 
