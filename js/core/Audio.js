@@ -1,4 +1,5 @@
 /**
+ * Modify by haidong 2025-11-26
  * Handling audio output with Web Audio.
  */
 function Audio() {
@@ -8,8 +9,7 @@ function Audio() {
 
   var audioContext = AudioContext || webkitAudioContext;
 
-  if(audioContext === undefined)
-    throw new Error('This browser seems not to support AudioContext.');
+  if (audioContext === undefined) throw new Error("This browser seems not to support AudioContext.");
 
   //
 
@@ -22,7 +22,7 @@ function Audio() {
   this.context = new audioContext();
   this.scriptProcessor = this.context.createScriptProcessor(this.bufferLength, 0, 1);
 
-  this.scriptProcessor.onaudioprocess = function(e) {
+  this.scriptProcessor.onaudioprocess = function (e) {
     self.onAudioProcess(e);
   };
 
@@ -36,23 +36,21 @@ Object.assign(Audio.prototype, {
   /**
    *
    */
-  getSampleRate: function() {
+  getSampleRate: function () {
     return this.sampleRate;
   },
 
   /**
    *
    */
-  onAudioProcess: function(e) {
+  onAudioProcess: function (e) {
     var data = e.outputBuffer.getChannelData(0);
 
-    for(var i = 0, il = this.bufferLength; i < il; i++)
-      data[i] = this.buffer[i];
+    for (var i = 0, il = this.bufferLength; i < il; i++) data[i] = this.buffer[i];
 
     // @TODO: Fix me
 
-    for(var i = this.bufferIndex, il = this.bufferLength; i < il; i++)
-      data[i] = this.bufferIndex === 0 ? 0.0 : this.buffer[this.bufferIndex - 1];
+    for (var i = this.bufferIndex, il = this.bufferLength; i < il; i++) data[i] = this.bufferIndex === 0 ? 0.0 : this.buffer[this.bufferIndex - 1];
 
     this.bufferIndex = 0;
   },
@@ -60,13 +58,11 @@ Object.assign(Audio.prototype, {
   /**
    *
    */
-  push: function(data) {
-    if(this.bufferIndex >= this.bufferLength)
-      return;
+  push: function (data) {
+    if (this.bufferIndex >= this.bufferLength) return;
 
     this.buffer[this.bufferIndex++] = data;
-  }
+  },
 });
 
-
-export {Audio};
+export { Audio };
