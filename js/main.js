@@ -1,5 +1,6 @@
 // import NesJs from "./libs/nes"; // 导入NES模拟器
 import NesJs from "./core/index"; // 导入NES模拟器
+import Keypad from "./internal/Keypad";
 // NES 游戏配置
 const NES_GAME_URL = "https://sdy.visualstreet.cn/wxgame/Double%20Dragon3.nes";
 var canvas = null;
@@ -72,7 +73,6 @@ export default class Main {
   runNESGame(buffer) {
     console.log("Running NES game...");
     try {
-      console.log(NesJs);
       // 创建ROM
       const rom = new NesJs.Rom(buffer);
 
@@ -85,6 +85,7 @@ export default class Main {
 
       // 设置音频
       try {
+        console.log("Setting up audio...");
         this.nes.setAudio(new NesJs.Audio());
       } catch (e) {
         console.log("Audio not supported:", e.message);
@@ -92,6 +93,9 @@ export default class Main {
 
       // 启动NES
       this.nes.bootup();
+
+      // 加载键盘控制
+      Keypad.install(this.nes);
 
       // 开始运行
       this.nes.run();
@@ -102,82 +106,11 @@ export default class Main {
     }
   }
 
-  // 使用箭头函数保持this指向
-  listener = (res) => {
-    console.log("触摸事件触发:", res);
-    console.log("this.nes:", res.type);
-    // 这里可以添加触摸处理逻辑
-    const touch = res.touches[0];
-    if (res.type === "touchstart") {
-      if (touch) {
-        console.log(`触摸位置: x=${touch.clientX}, y=${touch.clientY}`);
-        // 可以在这里调用按钮点击检测
-        this.handleTouch(touch.clientX, touch.clientY);
-      }
-    }
-    if (res.type === "touchend") {
-      // 可以在这里调用按钮点击检测
-      this.releaseTouch();
-    }
-  };
-
-  loadNESControl() {
-    console.log("Loading NES control...");
-    const that = this;
-
-    // 只注册监听，不立即取消
-    wx.onTouchStart(this.listener);
-    wx.onTouchEnd(this.listener);
-
-    console.log("触摸事件监听器已注册");
-  }
-
-  /**
-   * 处理触摸事件
-   * @param {number} x 触摸点X坐标
-   * @param {number} y 触摸点Y坐标
-   */
-  handleTouch(x, y) {
-    console.log(`处理触摸: x=${x}, y=${y}`);
-    if (x < 180) {
-      console.log("运行 NES START");
-      this.nes.pad1.pressButton(3);
-    } else {
-      console.log("运行 NES SELECT");
-      this.nes.pad1.pressButton(2);
-    }
-  }
-
-  releaseTouch() {
-    console.log("释放 NES START");
-    this.nes.pad1.releaseButton(3);
-  }
-
-  /**
-   *
-   */
-  pushStopButton() {
-    console.log("停止NES游戏");
-    this.nes.stop();
-    this.nes.pad1.releaseButton(3);
-    // this.nes.pad1.releaseButton(this.nes.Joypad.BUTTONS.START);
-  }
-
-  /**
-   *
-   */
-  pushStepButton() {
-    console.log("运行NES游戏一步");
-    console.log("this.nes.Joypad:", this.nes);
-    this.nes.pad1.pressButton(3);
-    // this.nes.pad1.pressButton(this.nes.Joypad.BUTTONS.START);
-  }
-
   /**
    * 开始或重启游戏
    */
   start() {
     this.loadNESGame();
-    this.loadNESControl();
+    // this.loadNESControl();
   }
 }
