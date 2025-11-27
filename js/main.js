@@ -1,6 +1,7 @@
 // import NesJs from "./libs/nes"; // 导入NES模拟器
 import NesJs from "./core/index"; // 导入NES模拟器
-import Keypad from "./internal/Keypad";
+import VirtualPad from "./internal/VirtualPad";
+
 // NES 游戏配置
 const NES_GAME_URL = "https://sdy.visualstreet.cn/wxgame/Double%20Dragon3.nes";
 var canvas = null;
@@ -94,13 +95,45 @@ export default class Main {
       // 启动NES
       this.nes.bootup();
 
-      // 加载键盘控制
-      Keypad.install(this.nes);
+      // 创建虚拟手柄实例
+      this.virtualPad = new VirtualPad(canvas, (key, pressed) => {
+        const BUTTONS = {
+          A: 0,
+          B: 1,
+          SELECT: 2,
+          START: 3,
+          U: 4,
+          D: 5,
+          L: 6,
+          R: 7,
+        };
+
+        if (BUTTONS[key] !== undefined) {
+          console.log("VirtualPad key event:", key, pressed);
+          if (pressed) {
+            this.nes.pad1.pressButton(BUTTONS[key]);
+          } else {
+            this.nes.pad1.releaseButton(BUTTONS[key]);
+          }
+        }
+      });
 
       // 开始运行
       this.nes.run();
 
-      console.log("NES game started successfully");
+      // 在游戏循环中重新绘制虚拟手柄
+      const originalRun = this.nes.run;
+      this.nes.run = () => {
+        originalRun.call(this.nes);
+        // 重新绘制虚拟手柄
+        if (this.virtualPad) {
+          this.virtualPad.draw();
+        }
+      };
+
+      // 初始绘制一次
+      this.virtualPad.draw();
+      console.log("NES game started successfully with VirtualPad");
     } catch (e) {
       console.error("Error running NES game:", e);
     }

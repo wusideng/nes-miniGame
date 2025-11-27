@@ -2,7 +2,7 @@
  *
  */
 function Display(canvas) {
-  this.ctx = canvas.getContext('2d');
+  this.ctx = canvas.getContext("2d");
 
   this.width = canvas.width = 256;
   this.height = canvas.height = 240;
@@ -17,7 +17,7 @@ Object.assign(Display.prototype, {
   /**
    *
    */
-  renderPixel: function(x, y, c) {
+  renderPixel: function (x, y, c) {
     var index = y * this.width + x;
     this.uint32[index] = c;
   },
@@ -25,10 +25,14 @@ Object.assign(Display.prototype, {
   /**
    *
    */
-  updateScreen: function() {
+  updateScreen: function () {
     this.ctx.putImageData(this.data, 0, 0);
-  }
+
+    // 如果有虚拟手柄，在屏幕更新后绘制
+    if (typeof window !== "undefined" && window.virtualPad) {
+      window.virtualPad.draw();
+    }
+  },
 });
 
-
-export {Display};
+export { Display };
