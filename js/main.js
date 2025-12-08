@@ -14,28 +14,8 @@ export default class Main {
   constructor() {
     canvas = wx.createCanvas(); // 创建Canvas画布
     ctx = canvas.getContext("2d"); // 获取canvas的2D绘图上下文
-    // this.draw();
     // 开始游戏
     this.start();
-  }
-
-  // 绘制函数
-  draw() {
-    // 确保canvas在最上层
-    canvas.style.zIndex = "9999";
-
-    // 设置画布的宽高
-    canvas.width = 300; // 设定画布宽度
-    canvas.height = 300; // 设定画布高度
-    // 清空画布
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    // 填充背景颜色
-    ctx.fillStyle = "#f0f0f0"; // 设置背景颜色
-    ctx.fillRect(0, 0, canvas.width, canvas.height); // 填充整个画布
-    // 绘制带颜色的矩形块
-    ctx.fillStyle = "#ff5733"; // 设置矩形颜色
-    ctx.fillRect(50, 50, 200, 200); // 绘制矩形块，位置(50, 50)，宽高为200
-    // 可以添加更多绘制元素
   }
 
   /**
