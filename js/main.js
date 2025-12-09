@@ -1,6 +1,6 @@
 // import NesJs from "./libs/nes"; // 导入NES模拟器
 import NesJs from "./core/index"; // 导入NES模拟器
-import VirtualPad from "./internal/VirtualPad";
+import XiaobawangPad from "./internal/XiaobawangPad";
 
 // NES 游戏配置
 const NES_GAME_URL = "https://sdy.visualstreet.cn/wxgame/Double%20Dragon3.nes";
@@ -60,9 +60,10 @@ export default class Main {
       // 创建NES实例
       this.nes = new NesJs.Nes();
       this.nes.setRom(rom);
-
-      // 设置显示到Canvas
+      // 设置显示到Canvas（保持NES标准256x240）
       this.nes.setDisplay(new NesJs.Display(canvas));
+
+      console.log("NES standard display set (256x240)");
 
       // 设置音频
       try {
@@ -75,8 +76,8 @@ export default class Main {
       // 启动NES
       this.nes.bootup();
 
-      // 创建虚拟手柄实例
-      this.virtualPad = new VirtualPad(canvas, (key, pressed) => {
+      // 创建小霸王手柄实例（单Canvas模式）
+      this.xiaobawangPad = new XiaobawangPad(canvas, (key, pressed) => {
         const BUTTONS = {
           A: 0,
           B: 1,
@@ -89,7 +90,7 @@ export default class Main {
         };
 
         if (BUTTONS[key] !== undefined) {
-          console.log("VirtualPad key event:", key, pressed);
+          console.log("XiaobawangPad key event:", key, pressed);
           if (pressed) {
             this.nes.pad1.pressButton(BUTTONS[key]);
           } else {
@@ -101,19 +102,41 @@ export default class Main {
       // 开始运行
       this.nes.run();
 
-      // 在游戏循环中重新绘制虚拟手柄
+      // 在游戏循环中处理缩放和手柄绘制
       const originalRun = this.nes.run;
       this.nes.run = () => {
+        // 先清除整个Canvas
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 运行原始NES循环
         originalRun.call(this.nes);
-        // 重新绘制虚拟手柄
-        if (this.virtualPad) {
-          this.virtualPad.draw();
+
+        // 缩放游戏画面到256x180区域
+        ctx.save();
+        const scale = 180 / 240;
+        const scaledWidth = 256 * scale;
+        const offsetX = (256 - scaledWidth) / 2;
+
+        ctx.translate(offsetX, 0);
+        ctx.scale(scale, scale);
+
+        // 重新绘制NES画面（现在会绘制到缩放后的区域）
+        if (this.nes.ppu.display) {
+          this.nes.ppu.display.updateScreen();
+        }
+
+        ctx.restore();
+
+        // 绘制小霸王手柄（在180-240区域）
+        if (this.xiaobawangPad) {
+          this.xiaobawangPad.draw();
         }
       };
 
-      // 初始绘制一次
-      this.virtualPad.draw();
-      console.log("NES game started successfully with VirtualPad");
+      // 初始运行一次以设置画面
+      this.nes.run();
+
+      console.log("NES game started successfully with XiaobawangPad (Single Canvas)");
     } catch (e) {
       console.error("Error running NES game:", e);
     }
