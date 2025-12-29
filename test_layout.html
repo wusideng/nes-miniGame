@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>双Canvas布局测试</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #f0f0f0;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        #gameCanvas {
+            flex: 7;
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            border-bottom: 2px solid #333;
+        }
+        #padCanvas {
+            flex: 3;
+            background: #E6E1D6;
+            position: relative;
+        }
+        .info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: Arial, sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <canvas id="gameCanvas"></canvas>
+        <canvas id="padCanvas"></canvas>
+    </div>
+    
+    <div class="info">
+        <h3>双Canvas布局测试</h3>
+        <p>上方: 游戏Canvas (70%屏幕高度)</p>
+        <p>下方: 手柄Canvas (30%屏幕高度)</p>
+        <p>符合文档要求的画面切割方式</p>
+    </div>
+
+    <script>
+        // 初始化Canvas尺寸
+        function initCanvas() {
+            const gameCanvas = document.getElementById('gameCanvas');
+            const padCanvas = document.getElementById('padCanvas');
+            
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+            
+            // 设置游戏Canvas尺寸 (70%)
+            gameCanvas.width = screenWidth;
+            gameCanvas.height = Math.floor(screenHeight * 0.7);
+            
+            // 设置手柄Canvas尺寸 (30%)
+            padCanvas.width = screenWidth;
+            padCanvas.height = Math.floor(screenHeight * 0.3);
+            
+            // 绘制测试内容
+            const gameCtx = gameCanvas.getContext('2d');
+            const padCtx = padCanvas.getContext('2d');
+            
+            // 在游戏Canvas上绘制测试图案
+            gameCtx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            gameCtx.font = '20px Arial';
+            gameCtx.textAlign = 'center';
+            gameCtx.fillText('NES游戏画面区域', screenWidth / 2, gameCanvas.height / 2);
+            
+            // 在手柄Canvas上绘制小霸王风格按钮
+            drawXiaobawangPad(padCtx, padCanvas.width, padCanvas.height);
+        }
+        
+        function drawXiaobawangPad(ctx, width, height) {
+            // 小霸王配色
+            const XB_PAD = {
+                panel: '#E6E1D6',
+                panelShadow: '#C8C3B8',
+                border: '#9C9C9C',
+                dpad: '#1F1F1F',
+                buttonA: '#8F1D1D',
+                buttonB: '#8F1D1D',
+                system: '#737373'
+            };
+            
+            // 绘制手柄底座
+            ctx.fillStyle = XB_PAD.panelShadow;
+            roundRect(ctx, 6, 8, width - 12, height - 10, 20);
+            ctx.fill();
+            
+            ctx.fillStyle = XB_PAD.panel;
+            ctx.strokeStyle = XB_PAD.border;
+            ctx.lineWidth = 3;
+            roundRect(ctx, 6, 0, width - 12, height - 8, 20);
+            ctx.fill();
+            ctx.stroke();
+            
+            // 绘制十字键
+            ctx.fillStyle = XB_PAD.dpad;
+            const dpadX = 130;
+            const dpadY = height / 2;
+            const dpadSize = 100;
+            
+            ctx.fillRect(dpadX - 15, dpadY - 50, 30, 100);
+            ctx.fillRect(dpadX - 50, dpadY - 15, 100, 30);
+            
+            // 绘制A/B按钮
+            ctx.fillStyle = XB_PAD.buttonA;
+            ctx.beginPath();
+            ctx.arc(width - 170, height / 2 - 20, 35, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = XB_PAD.buttonB;
+            ctx.beginPath();
+            ctx.arc(width - 250, height / 2 + 20, 35, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制文字
+            ctx.fillStyle = '#000';
+            ctx.font = '16px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('A', width - 170, height / 2 - 20);
+            ctx.fillText('B', width - 250, height / 2 + 20);
+        }
+        
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+        
+        // 初始化
+        window.addEventListener('load', initCanvas);
+        window.addEventListener('resize', initCanvas);
+    </script>
+</body>
+</html>

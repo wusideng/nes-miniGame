@@ -39,13 +39,13 @@ export default class XiaobawangPad {
   initLayout() {
     // 游戏画面缩放后实际占用256x180区域
     const canvasWidth = 256;
-    const canvasHeight = 180; // 总Canvas高度保持240
+    const canvasHeight = 210; // 总Canvas高度保持240
 
     console.log("NES Canvas dimensions:", canvasWidth, "x", canvasHeight);
     console.log("Scaled game area: 256x180, Pad area: 256x60");
 
     // 手柄区域固定在底部60像素
-    const PAD_HEIGHT = 80;
+    const PAD_HEIGHT = 110;
 
     this.PAD_VIEW = {
       x: 0,
@@ -54,11 +54,11 @@ export default class XiaobawangPad {
       height: PAD_HEIGHT,
     };
 
-    // 手柄按键布局（使用NES Canvas坐标）
+    // 手柄按键布局 方向键（使用NES Canvas坐标）- 放大方向键
     this.DPAD = {
       x: 60, // 左侧区域
       y: this.PAD_VIEW.y + PAD_HEIGHT / 2,
-      size: 40,
+      size: 50, // 从40放大到60
     };
 
     this.BTN = {
@@ -68,8 +68,8 @@ export default class XiaobawangPad {
     };
 
     this.SYS_BTNS = {
-      SELECT: { x: canvasWidth / 2 - 40, y: this.PAD_VIEW.y + PAD_HEIGHT / 2 + 20 },
-      START: { x: canvasWidth / 2 + 40, y: this.PAD_VIEW.y + PAD_HEIGHT / 2 + 20 },
+      SELECT: { x: canvasWidth / 2 - 10, y: this.PAD_VIEW.y + PAD_HEIGHT / 2 + 35 }, // 向右偏移20px
+      START: { x: canvasWidth / 2 + 70, y: this.PAD_VIEW.y + PAD_HEIGHT / 2 + 35 }, // 向右偏移20px
     };
 
     console.log("XiaobawangPad layout for NES Canvas (256x240):", this.PAD_VIEW);
@@ -188,11 +188,14 @@ export default class XiaobawangPad {
     // 绘制十字键
     this.drawDPadXB(this.activeButtons["U"] || this.activeButtons["D"] || this.activeButtons["L"] || this.activeButtons["R"]);
 
-    // 绘制A/B按钮
-    if (this.activeButtons["A"]) this.drawXBButton(this.BTN.A, true, "A");
+    // 绘制A/B按钮（支持AB组合键视觉反馈）
+    const aPressed = this.activeButtons["A"] || this.activeButtons["AB"];
+    const bPressed = this.activeButtons["B"] || this.activeButtons["AB"];
+
+    if (aPressed) this.drawXBButton(this.BTN.A, true, "A");
     else this.drawXBButton(this.BTN.A, false, "A");
 
-    if (this.activeButtons["B"]) this.drawXBButton(this.BTN.B, true, "B");
+    if (bPressed) this.drawXBButton(this.BTN.B, true, "B");
     else this.drawXBButton(this.BTN.B, false, "B");
 
     // 绘制系统按钮
@@ -202,7 +205,7 @@ export default class XiaobawangPad {
     // 恢复Canvas状态
     ctx.restore();
 
-    console.log("XiaobawangPad drawing completed");
+    // console.log("XiaobawangPad drawing completed");
   }
 
   bindTouch() {
@@ -232,14 +235,14 @@ export default class XiaobawangPad {
       console.log("Touch in canvas:", x, y);
 
       // 检查是否在手柄区域内
-      if (y < this.PAD_VIEW.y || y > this.PAD_VIEW.y + this.PAD_VIEW.height + 20) {
+      if (y < this.PAD_VIEW.y - 40 || y > this.PAD_VIEW.y + this.PAD_VIEW.height + 20) {
         console.log("Touch outside pad area");
         return null;
       }
 
       // 检查十字键区域（扩大检测范围）
       const dpadX = x - this.DPAD.x;
-      const dpadY = y - this.DPAD.y;
+      const dpadY = y - this.DPAD.y + 30;
 
       // 扩大检测区域为原大小的1.5倍
       const extendedSize = this.DPAD.size * 1.5;
@@ -266,13 +269,21 @@ export default class XiaobawangPad {
       }
       console.log("strat Y:", Math.abs(y - this.SYS_BTNS.START.y));
       console.log("strat X:", Math.abs(x - this.SYS_BTNS.START.x));
-      // 检查A按钮
-      const aDist = Math.sqrt(Math.pow(x - this.BTN.A.x, 2) + Math.pow(y - this.BTN.A.y, 2));
-      if (aDist <= this.BTN.r + 15) return "A";
+      // AB组合按钮区域检测（滑动组合触发方案）
+      const abCenterX = (this.BTN.A.x + this.BTN.B.x) / 2;
+      const abCenterY = (this.BTN.A.y + this.BTN.B.y) / 2 - 20;
+      const abDist = Math.sqrt(Math.pow(x - abCenterX, 2) + Math.pow(y - abCenterY, 2));
 
-      // 检查B按钮
-      const bDist = Math.sqrt(Math.pow(x - this.BTN.B.x, 2) + Math.pow(y - this.BTN.B.y, 2));
-      if (bDist <= this.BTN.r + 15) return "B";
+      // 如果在AB组合区域内
+      if (abDist <= this.BTN.r * 2.5) {
+        const dx = x - abCenterX; // x轴偏移量
+        const threshold = this.BTN.r * 0.6; // 滑动阈值（按钮半径的60%）
+
+        // 滑动组合触发逻辑
+        if (dx < -threshold) return "A"; // 左倾 = A
+        if (dx > threshold) return "B"; // 右倾 = B
+        return "AB"; // 中间 = AB
+      }
 
       // 检查SELECT按钮（向下调整10像素）
       if (Math.abs(x - this.SYS_BTNS.SELECT.x) <= 30 && Math.abs(y - (this.SYS_BTNS.SELECT.y + 20)) <= 20) return "SELECT";
@@ -283,28 +294,77 @@ export default class XiaobawangPad {
       return null;
     };
 
-    // 全局触摸事件处理
-    const handleTouch = (e, pressed) => {
+    // 跟踪每个触摸点的状态
+    this.activeTouches = new Map();
+
+    // 处理触摸状态变化
+    const handleTouchStateChange = (touchId, key, pressed) => {
+      if (key) {
+        console.log("Button state change:", key, pressed, "from touch:", touchId);
+
+        // 更新触摸点状态
+        if (pressed) {
+          this.activeTouches.set(touchId, key);
+          this.activeButtons[key] = true;
+        } else {
+          this.activeTouches.delete(touchId);
+          delete this.activeButtons[key];
+        }
+
+        this.onKeyEvent(key, pressed);
+        this.draw();
+      }
+    };
+
+    // 触摸开始事件
+    wx.onTouchStart((e) => {
       const touches = e.changedTouches || [];
       for (let i = 0; i < touches.length; i++) {
         const touch = touches[i];
         const key = findButtonRegion(touch.clientX, touch.clientY);
-        if (key) {
-          console.log("Button pressed:", key, pressed);
-          this.onKeyEvent(key, pressed);
-          if (pressed) {
-            this.activeButtons[key] = true;
-          } else {
-            delete this.activeButtons[key];
-          }
-          this.draw();
+        handleTouchStateChange(touch.identifier, key, true);
+      }
+    });
+
+    // 触摸移动事件 - 只更新位置，不改变按键状态
+    wx.onTouchMove((e) => {
+      const touches = e.changedTouches || [];
+      for (let i = 0; i < touches.length; i++) {
+        const touch = touches[i];
+        const currentKey = this.activeTouches.get(touch.identifier);
+        const newKey = findButtonRegion(touch.clientX, touch.clientY);
+
+        // 如果触摸点移动到了不同的按钮区域
+        if (currentKey && newKey && currentKey !== newKey) {
+          // 释放旧按钮，按下新按钮
+          handleTouchStateChange(touch.identifier, currentKey, false);
+          handleTouchStateChange(touch.identifier, newKey, true);
         }
       }
-    };
+    });
 
-    wx.onTouchStart((e) => handleTouch(e, true));
-    wx.onTouchMove((e) => handleTouch(e, true));
-    wx.onTouchEnd((e) => handleTouch(e, false));
-    wx.onTouchCancel((e) => handleTouch(e, false));
+    // 触摸结束事件
+    wx.onTouchEnd((e) => {
+      const touches = e.changedTouches || [];
+      for (let i = 0; i < touches.length; i++) {
+        const touch = touches[i];
+        const currentKey = this.activeTouches.get(touch.identifier);
+        if (currentKey) {
+          handleTouchStateChange(touch.identifier, currentKey, false);
+        }
+      }
+    });
+
+    // 触摸取消事件
+    wx.onTouchCancel((e) => {
+      const touches = e.changedTouches || [];
+      for (let i = 0; i < touches.length; i++) {
+        const touch = touches[i];
+        const currentKey = this.activeTouches.get(touch.identifier);
+        if (currentKey) {
+          handleTouchStateChange(touch.identifier, currentKey, false);
+        }
+      }
+    });
   }
 }

@@ -5,7 +5,7 @@ function Display(canvas) {
   this.ctx = canvas.getContext("2d");
 
   this.width = canvas.width = 256;
-  this.height = canvas.height = 320;
+  this.height = canvas.height = 350;
   // this.height = canvas.height = 240;
 
   this.data = this.ctx.createImageData(this.width, this.height);
